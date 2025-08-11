@@ -4,10 +4,11 @@
  */
 package net.aneantis.mojo.author;
 
-import com.thoughtworks.qdox.JavaDocBuilder;
+import com.thoughtworks.qdox.JavaProjectBuilder;
 import org.codehaus.plexus.util.DirectoryScanner;
 import com.thoughtworks.qdox.model.JavaClass;
 import java.io.File;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -55,12 +56,13 @@ public abstract class AbstractAuthorMojo extends AbstractMojo {
     }
 
     protected JavaClass[] getJavaClasses() {
-        JavaDocBuilder builder = new JavaDocBuilder();
+        JavaProjectBuilder builder = new JavaProjectBuilder();
         File sourceFolder = new File(project.getBuild().getSourceDirectory());
         if (sourceFolder.exists()) {
             builder.addSourceTree(sourceFolder);
         }
-        return builder.getClasses();
+        Collection<JavaClass> classes = builder.getClasses();
+        return classes.toArray(new JavaClass[classes.size()]);
     }
 
     protected int getNumberOfJavaSource() {

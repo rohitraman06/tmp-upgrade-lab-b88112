@@ -46,7 +46,7 @@ public final class AuthorMojo extends AbstractAuthorMojo {
         for (JavaClass cls : classes) {
             getLog().debug("process " + cls.getFullyQualifiedName());
 
-            DocletTag[] authors = cls.getTagsByName("author");
+            List<DocletTag> authors = cls.getTagsByName("author");
             for (DocletTag author : authors) {
 
                 Set<Developer> developers = getDevelopers(author.getValue());

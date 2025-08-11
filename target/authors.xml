@@ -1,0 +1,15 @@
+<author sourceNumber="9">
+  <developer id="flgourie" name="Florian Gourier" email="florian.gourier@gmail.com">
+    <class>net.aneantis.mojo.author.AbstractAuthorMojo</class>
+    <class>net.aneantis.mojo.author.xmldata.XMLJavaMethod</class>
+    <class>net.aneantis.mojo.author.xmldata.XMLFileInfo</class>
+  </developer>
+  <developer id="juherr" name="Julien Herr" email="julien@herr.com">
+    <class>net.aneantis.mojo.author.AuthorXmlWriterContext</class>
+    <class>net.aneantis.mojo.author.FileMojo</class>
+    <class>net.aneantis.mojo.author.AuthorMojo</class>
+    <class>net.aneantis.mojo.author.FileXmlWriterContext</class>
+    <class>net.aneantis.mojo.author.AuthorPluginException</class>
+    <class>net.aneantis.mojo.author.AuthorXmlWriter</class>
+  </developer>
+</author>

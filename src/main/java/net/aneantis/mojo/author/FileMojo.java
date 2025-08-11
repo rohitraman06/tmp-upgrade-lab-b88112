@@ -9,6 +9,7 @@ import org.apache.maven.plugin.MojoExecutionException;
 import java.io.File;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.apache.maven.model.Developer;
@@ -52,12 +53,12 @@ public final class FileMojo extends AbstractAuthorMojo {
                 continue;
             }
 
-            DocletTag[] authors = cls.getTagsByName("author");
-            JavaMethod[] methods = cls.getMethods();
+            List<DocletTag> authors = cls.getTagsByName("author");
+            List<JavaMethod> methods = cls.getMethods();
 
             for (JavaMethod method : methods) {
-                DocletTag[] methodAuthors = method.getTagsByName("author");
-                if (methodAuthors.length <= 0) {
+                List<DocletTag> methodAuthors = method.getTagsByName("author");
+                if (methodAuthors.size() <= 0) {
                     addMethodDeveloperToClass(Collections.EMPTY_SET, cls, method);
                 }
                 for (DocletTag author : methodAuthors) {
@@ -71,7 +72,7 @@ public final class FileMojo extends AbstractAuthorMojo {
                     }
                 }
             }
-            if (authors.length <= 0) {
+            if (authors.size() <= 0) {
                 addDevelopersToClass(Collections.EMPTY_SET, cls);
             }
             for (DocletTag author : authors) {
