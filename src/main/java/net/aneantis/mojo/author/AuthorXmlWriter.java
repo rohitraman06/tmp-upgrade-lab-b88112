@@ -2,6 +2,8 @@ package net.aneantis.mojo.author;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -10,9 +12,6 @@ import net.aneantis.mojo.author.xmldata.XMLFileInfo;
 import net.aneantis.mojo.author.xmldata.XMLJavaMethod;
 import org.apache.maven.model.Developer;
 import org.apache.maven.plugin.logging.Log;
-import org.codehaus.plexus.util.WriterFactory;
-import org.codehaus.plexus.util.xml.PrettyPrintXMLWriter;
-import org.codehaus.plexus.util.xml.XMLWriter;
 
 /**
  *
@@ -31,85 +30,93 @@ public final class AuthorXmlWriter {
     public void write(final AuthorXmlWriterContext context) throws AuthorPluginException {
         Writer w = null;
         try {
-            w = WriterFactory.newXmlWriter(context.getDestinationFile());
-        } catch (IOException e) {
-            throw new AuthorPluginException("Exception while opening file[" + context.getDestinationFile().getAbsolutePath() + "]", e);
-        }
-
-        XMLWriter writer = new PrettyPrintXMLWriter(w, encoding, null);
-        writer.startElement("author");
-        writer.addAttribute("sourceNumber", String.valueOf(context.getSourceFileNumber()));
-        for (Map.Entry<Developer, List<String>> developer : context.getAuthorsFiles().entrySet()) {
-            writer.startElement("developer");
-            writer.addAttribute("id", developer.getKey().getId());
-            String name = developer.getKey().getName() != null ? developer.getKey().getName() : "Unknown name";
-            writer.addAttribute("name", name);
-            String email = developer.getKey().getEmail() != null ? developer.getKey().getEmail() : "Unknown email";
-            writer.addAttribute("email", email);
-
-            for (String file : developer.getValue()) {
-                writer.startElement("class");
-                writer.writeText(file);
-                writer.endElement();
+            w = Files.newBufferedWriter(context.getDestinationFile().toPath(), StandardCharsets.UTF_8);
+            
+            w.write("<?xml version=\"1.0\" encoding=\"" + encoding + "\"?>\n");
+            w.write("<author sourceNumber=\"" + context.getSourceFileNumber() + "\">\n");
+            
+            for (Map.Entry<Developer, List<String>> developer : context.getAuthorsFiles().entrySet()) {
+                String name = developer.getKey().getName() != null ? escapeXml(developer.getKey().getName()) : "Unknown name";
+                String email = developer.getKey().getEmail() != null ? escapeXml(developer.getKey().getEmail()) : "Unknown email";
+                String id = developer.getKey().getId() != null ? escapeXml(developer.getKey().getId()) : "";
+                
+                w.write("  <developer id=\"" + id + "\" name=\"" + name + "\" email=\"" + email + "\">\n");
+                
+                for (String file : developer.getValue()) {
+                    w.write("    <class>" + escapeXml(file) + "</class>\n");
+                }
+                w.write("  </developer>\n");
             }
-            writer.endElement();
-        }
-        writer.endElement();
-        try {
-            w.close();
-        } catch (IOException ex) {
-            logger.warn(ex);
+            w.write("</author>\n");
+            
+        } catch (IOException e) {
+            throw new AuthorPluginException("Exception while writing file[" + context.getDestinationFile().getAbsolutePath() + "]", e);
+        } finally {
+            if (w != null) {
+                try {
+                    w.close();
+                } catch (IOException ex) {
+                    logger.warn(ex);
+                }
+            }
         }
     }
 
     public void write(final FileXmlWriterContext context) throws AuthorPluginException {
         Writer w = null;
         try {
-            w = WriterFactory.newXmlWriter(context.getDestinationFile());
-        } catch (IOException e) {
-            throw new AuthorPluginException("Exception while opening file[" + context.getDestinationFile().getAbsolutePath() + "]", e);
-        }
+            w = Files.newBufferedWriter(context.getDestinationFile().toPath(), StandardCharsets.UTF_8);
+            
+            w.write("<?xml version=\"1.0\" encoding=\"" + encoding + "\"?>\n");
+            w.write("<author sourceNumber=\"" + context.getSourceFileNumber() + "\">\n");
+            
+            for (Map.Entry<String, XMLFileInfo> files : context.getAuthorsFiles().entrySet()) {
+                w.write("  <class name=\"" + escapeXml(files.getKey()) + "\">\n");
 
-        XMLWriter writer = new PrettyPrintXMLWriter(w, encoding, null);
-        writer.startElement("author");
-        writer.addAttribute("sourceNumber", String.valueOf(context.getSourceFileNumber()));
-        for (Map.Entry<String, XMLFileInfo> files : context.getAuthorsFiles().entrySet()) {
-            writer.startElement("class");
-            writer.addAttribute("name", files.getKey());
-
-            for (Developer dev : files.getValue().getMainDevelopers()) {
-                writer.startElement("developer");
-                writer.addAttribute("id", dev.getId());
-                String name = dev.getName() != null ? dev.getName() : "Unknown name";
-                writer.addAttribute("name", name);
-                String email = dev.getEmail() != null ? dev.getEmail() : "Unknown email";
-                writer.addAttribute("email", email);
-                writer.endElement();
-            }
-
-            for (Entry<XMLJavaMethod, Set<Developer>> entry : files.getValue().getMethodDevelopers().entrySet()) {
-                writer.startElement("method");
-                writer.addAttribute("signature", entry.getKey().getSignature());
-                writer.addAttribute("line", String.valueOf(entry.getKey().getLineNumber()));
-                writer.addAttribute("lineCount", String.valueOf(entry.getKey().getLineCount()));
-                for (Developer dev : entry.getValue()) {
-                    writer.startElement("developer");
-                    writer.addAttribute("id", dev.getId());
-                    String name = dev.getName() != null ? dev.getName() : "Unknown name";
-                    writer.addAttribute("name", name);
-                    String email = dev.getEmail() != null ? dev.getEmail() : "Unknown email";
-                    writer.addAttribute("email", email);
-                    writer.endElement();
+                for (Developer dev : files.getValue().getMainDevelopers()) {
+                    String name = dev.getName() != null ? escapeXml(dev.getName()) : "Unknown name";
+                    String email = dev.getEmail() != null ? escapeXml(dev.getEmail()) : "Unknown email";
+                    String id = dev.getId() != null ? escapeXml(dev.getId()) : "";
+                    
+                    w.write("    <developer id=\"" + id + "\" name=\"" + name + "\" email=\"" + email + "\"/>\n");
                 }
-                writer.endElement();
+
+                for (Entry<XMLJavaMethod, Set<Developer>> entry : files.getValue().getMethodDevelopers().entrySet()) {
+                    String signature = escapeXml(entry.getKey().getSignature());
+                    w.write("    <method signature=\"" + signature + "\" line=\"" + entry.getKey().getLineNumber() + "\" lineCount=\"" + entry.getKey().getLineCount() + "\">\n");
+                    
+                    for (Developer dev : entry.getValue()) {
+                        String name = dev.getName() != null ? escapeXml(dev.getName()) : "Unknown name";
+                        String email = dev.getEmail() != null ? escapeXml(dev.getEmail()) : "Unknown email";
+                        String id = dev.getId() != null ? escapeXml(dev.getId()) : "";
+                        
+                        w.write("      <developer id=\"" + id + "\" name=\"" + name + "\" email=\"" + email + "\"/>\n");
+                    }
+                    w.write("    </method>\n");
+                }
+                w.write("  </class>\n");
             }
-            writer.endElement();
+            w.write("</author>\n");
+            
+        } catch (IOException e) {
+            throw new AuthorPluginException("Exception while writing file[" + context.getDestinationFile().getAbsolutePath() + "]", e);
+        } finally {
+            if (w != null) {
+                try {
+                    w.close();
+                } catch (IOException ex) {
+                    logger.warn(ex);
+                }
+            }
         }
-        writer.endElement();
-        try {
-            w.close();
-        } catch (IOException ex) {
-            logger.warn(ex);
-        }
+    }
+    
+    private String escapeXml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                  .replace("<", "&lt;")
+                  .replace(">", "&gt;")
+                  .replace("\"", "&quot;")
+                  .replace("'", "&apos;");
     }
 }
